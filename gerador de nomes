@@ -1,0 +1,244 @@
+mkdir -p ~/lusomarense && cat << 'EOF' > ~/lusomarense/gerar_lusomarense.py
+import random
+import re
+from pathlib import Path
+
+PASTA_OBSIDIAN = Path("/home/beatriz/Documentos/Arquitetura do ether/Lusomarense")
+
+PREFIXOS = {
+    "natureza": "na",
+    "agua": "ag",
+    "fogo": "fg",
+    "ar": "ar",
+    "terra": "tr",
+    "sombra": "sb",
+    "luz": "lz",
+    "pesquisa": "ps",
+}
+
+NOMES_FEMININOS = [
+    "Talia", "Mira", "Riva", "Umbra", "Luxa", "Petra", "Elya", "Sira",
+    "Dora", "Alva", "Nerea", "Celia", "Lira", "Vespera", "Soraia", "Iris",
+    "Maia", "Nara", "Tessa", "Brisa", "Selma", "Clara", "Yara", "Zora",
+    "Olia", "Fiora", "Mila", "Vela", "Cora", "Lena", "Aline", "Nidia",
+    "Rania", "Sabela", "Dalia", "Elina", "Isara", "Taina", "Nuvia", "Luma",
+]
+
+NOMES_MASCULINOS = [
+    "Ordo", "Soren", "Igni", "Vesper", "Cael", "Nereo", "Lumen", "Aurel",
+    "Kael", "Tavin", "Bran", "Nilo", "Faro", "Dario", "Milo", "Remo",
+    "Taro", "Vitor", "Gael", "Lauro", "Otavio", "Sandro", "Renan", "Breno",
+    "Ciro", "Dante", "Elias", "Fabio", "Heitor", "Icaro", "Jonas", "Lino",
+]
+
+NOMES_NEUTROS = [
+    "Aure", "Silva", "Vento", "Sol", "Mar", "Luz", "Noite", "Ceu",
+    "Rio", "Rumo", "Eco", "Bruma", "Cinza", "Foco", "Prisma", "Selo",
+]
+
+PROFISSOES_RAD = {
+    "carto": "cartógrafo(a)",
+    "sonda": "sondador(a)",
+    "lente": "óptico(a)",
+    "estrato": "geólogo(a)",
+    "cifra": "criptógrafo(a)",
+    "prisma": "alquimista da luz",
+    "herbar": "botânico(a)",
+    "rumo": "navegador(a)",
+    "grafo": "cronista",
+    "forja": "ferreiro(a)",
+    "cava": "escavador(a)",
+    "tinta": "ilustrador(a)",
+    "astrol": "astrônomo(a)",
+    "selo": "mensageiro(a)",
+    "leme": "piloto",
+    "vidro": "vidreiro(a)",
+    "cura": "curandeiro(a)",
+}
+
+FLORA_TRAIT = ["bruma", "cristal", "esporo", "rubra", "musgo", "cinza", "alva", "seiva", "ambar", "vidro"]
+FLORA_PART = ["folha", "raiz", "caule", "flor", "casca", "semente", "bulbo", "espinho"]
+
+FAUNA_TRAIT = ["cega", "brasa", "onda", "sopro", "fenda", "eco", "escam", "umbra", "gelo", "faisca"]
+FAUNA_BODY = ["asa", "garra", "cauda", "pinca", "branquia", "olho", "carapaca", "chifre"]
+
+MINERAL_TRAIT = ["ferro", "quartzo", "sal", "basalto", "obsid", "opala", "cobre", "marm", "ambar", "sulf"]
+MINERAL_FORM = ["veio", "grao", "bloco", "cristal", "lamin", "po", "nodul", "drusa"]
+
+VOGAIS = set("aeiou")
+
+
+def pronuncia_ok(palavra: str) -> bool:
+    if not any(c in VOGAIS for c in palavra):
+        return False
+    if re.search(r"[bcdfghjklmnpqrstvwxyz]{4,}", palavra):
+        return False
+    if re.search(r"[aeiou]{3,}", palavra):
+        return False
+    if palavra[0] in "qwx" or palavra[-1] in "qwx":
+        return False
+    return True
+
+
+def gerar_anagrama(base: str, rng: random.Random, tentativas: int = 80) -> str:
+    letras = list(base.lower())
+    candidatos = []
+    for _ in range(tentativas):
+        rng.shuffle(letras)
+        cand = "".join(letras)
+        if cand != base.lower() and pronuncia_ok(cand):
+            candidatos.append(cand)
+    if not candidatos:
+        return base.capitalize()
+    # Prefere tamanhos médios e terminações mais naturais
+    escolhido = rng.choice(candidatos)
+    if len(escolhido) > 8:
+        escolhido = escolhido[:8]
+    return escolhido.capitalize()
+
+
+def escolher_elemento():
+    opcoes = list(PREFIXOS.keys())
+    print("\nQual elemento/tema?")
+    print("0 - Misturar todos")
+    for i, el in enumerate(opcoes, 1):
+        print(f"{i} - {el} ({PREFIXOS[el]}-)")
+    esc = input("Escolha (padrão 0): ").strip()
+    if esc.isdigit() and 1 <= int(esc) <= len(opcoes):
+        return [opcoes[int(esc) - 1]]
+    return opcoes
+
+
+def escolher_genero():
+    print("\nQual gênero de nome próprio?")
+    print("1 - Feminino")
+    print("2 - Masculino")
+    print("3 - Neutro")
+    print("4 - Misturar todos")
+    esc = input("Escolha (padrão 4): ").strip()
+    if esc == "1":
+        return NOMES_FEMININOS, "fem"
+    if esc == "2":
+        return NOMES_MASCULINOS, "masc"
+    if esc == "3":
+        return NOMES_NEUTROS, "neutro"
+    return NOMES_FEMININOS + NOMES_MASCULINOS + NOMES_NEUTROS, "todos"
+
+
+def escolher_estilo_sobrenome():
+    print("\nEstilo do sobrenome:")
+    print("1 - Anagrama de prefixo + profissão (ex.: Sodagan)")
+    print("2 - Anagrama só da profissão (ex.: Dason)")
+    print("3 - Clássico com hífen (ex.: ag-sonda)")
+    esc = input("Escolha (padrão 1): ").strip()
+    return esc if esc in ("1", "2", "3") else "1"
+
+
+def formatar_sobrenome(prefixo: str, rad: str, estilo: str, rng: random.Random):
+    origem = f"{prefixo}-{rad}"
+    if estilo == "3":
+        return origem, origem
+    base = f"{prefixo}{rad}" if estilo == "1" else rad
+    anagrama = gerar_anagrama(base, rng)
+    return anagrama, origem
+
+
+def gerar_item(tipo, el, idx, rng, pool_nomes, estilo_sob):
+    p_low = PREFIXOS[el]
+    p_up = p_low.upper()
+    rad = rng.choice(list(PROFISSOES_RAD.keys()))
+    prof_desc = PROFISSOES_RAD[rad]
+    sob, origem = formatar_sobrenome(p_low, rad, estilo_sob, rng)
+
+    if tipo == "nome":
+        return f"- {rng.choice(pool_nomes)}"
+    if tipo == "sobrenome":
+        return f"- **{sob}** — {prof_desc} *(anagrama: `{origem}`)*"
+    if tipo == "pessoa":
+        return f"- **{rng.choice(pool_nomes)} {sob}** — {prof_desc} ({el}, `{origem}`)"
+    if tipo == "flora":
+        return f"- `[{p_up}-{idx:02d}]` **{rng.choice(FLORA_TRAIT)}-{rng.choice(FLORA_PART)}** (flora)"
+    if tipo == "fauna":
+        return f"- `[{p_up}-{idx:02d}]` **{rng.choice(FAUNA_TRAIT)}-{rng.choice(FAUNA_BODY)}** (fauna)"
+    if tipo == "mineral":
+        return f"- `[{p_up}-{idx:02d}]` **{rng.choice(MINERAL_TRAIT)}-{rng.choice(MINERAL_FORM)}** (mineral)"
+    return ""
+
+
+def main():
+    print("=== Gerador Lusomarense v2 (Anagramas) ===")
+    print("1 - Nomes próprios")
+    print("2 - Sobrenomes (com profissão)")
+    print("3 - Pessoa completa (Nome + Sobrenome + Profissão)")
+    print("4 - Flora")
+    print("5 - Fauna")
+    print("6 - Minerais")
+    print("7 - Catálogo misto")
+
+    mapa = {
+        "1": ("nome", "Nomes Próprios"),
+        "2": ("sobrenome", "Sobrenomes e Profissões"),
+        "3": ("pessoa", "Pessoas (Nome + Sobrenome + Profissão)"),
+        "4": ("flora", "Flora"),
+        "5": ("fauna", "Fauna"),
+        "6": ("mineral", "Minerais"),
+        "7": ("misto", "Catálogo Misto"),
+    }
+
+    op = input("O que você quer gerar? (1-7): ").strip()
+    tipo, titulo = mapa.get(op, ("misto", "Catálogo Misto"))
+
+    pool_nomes = NOMES_FEMININOS + NOMES_MASCULINOS + NOMES_NEUTROS
+    tag_genero = ""
+    if tipo in ("nome", "pessoa", "misto"):
+        pool_nomes, tag_genero = escolher_genero()
+
+    estilo_sob = "1"
+    if tipo in ("sobrenome", "pessoa", "misto"):
+        estilo_sob = escolher_estilo_sobrenome()
+
+    qtd_str = input("\nQuantos itens? (padrão 20): ").strip()
+    qtd = int(qtd_str) if qtd_str.isdigit() and int(qtd_str) > 0 else 20
+
+    seed_str = input("Número do sorteio/seed? (Enter = aleatório): ").strip()
+    rng = random.Random(int(seed_str)) if seed_str.isdigit() else random.Random()
+
+    elementos = escolher_elemento()
+
+    tags = ["worldbuilding", "lusomarense-v2", tipo, "anagramas"]
+    if tag_genero and tag_genero != "todos":
+        tags.append(tag_genero)
+
+    linhas = [
+        "---",
+        f"tags: [{', '.join(tags)}]",
+        "---",
+        "",
+        f"# {titulo} — Lusomarense v2",
+        "",
+    ]
+
+    usados = set()
+    tentativas = 0
+    while len(linhas) - 6 < qtd and tentativas < qtd * 15:
+        tentativas += 1
+        el = rng.choice(elementos)
+        t_atual = rng.choice(["pessoa", "flora", "fauna", "mineral"]) if tipo == "misto" else tipo
+        item = gerar_item(t_atual, el, len(linhas) - 5, rng, pool_nomes, estilo_sob)
+        if item not in usados:
+            usados.add(item)
+            linhas.append(item)
+
+    PASTA_OBSIDIAN.mkdir(parents=True, exist_ok=True)
+    sufixo = f"_{tag_genero}" if tag_genero and tag_genero != "todos" else ""
+    arquivo = PASTA_OBSIDIAN / f"Lista_{tipo}{sufixo}.md"
+    arquivo.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+    print(f"\nPronto! Salvo em: {arquivo}")
+    print("\n--- Prévia ---")
+    print("\n".join(linhas[6:]))
+
+
+if __name__ == "__main__":
+    main()
+EOF
