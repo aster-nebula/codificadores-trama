@@ -1,4 +1,443 @@
-mkdir -p ~/lusomarense && cat << 'EOF' > ~/lusomarense/gerar_lusomarense.py
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador Lusomarense v2 — Aster Nébula</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-2: #7ee787;
+      --border: #30363d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #17202d 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .sub { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.95rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      background: var(--accent);
+      color: #081018;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button:hover { filter: brightness(1.08); }
+
+    .output-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .list {
+      line-height: 1.65;
+      font-size: 0.98rem;
+    }
+    .list code {
+      background: var(--panel-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      color: var(--accent-2);
+    }
+    details {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      color: #c9d1d9;
+      margin: 8px 0 0;
+    }
+    .toast {
+      color: var(--accent-2);
+      font-size: 0.85rem;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Gerador Lusomarense v2</h1>
+      <p class="sub">Anagramas, dossiês e catálogo para o universo de <strong>Aster Nébula</strong> — roda direto no navegador.</p>
+    </header>
+
+    <section class="grid">
+      <label>
+        O que gerar
+        <select id="tipo">
+          <option value="misto" selected>Catálogo misto</option>
+          <option value="nome">Nomes próprios</option>
+          <option value="sobrenome">Sobrenomes (com profissão)</option>
+          <option value="pessoa">Pessoa completa</option>
+          <option value="flora">Flora</option>
+          <option value="fauna">Fauna</option>
+          <option value="mineral">Minerais</option>
+        </select>
+      </label>
+
+      <label>
+        Elemento / tema
+        <select id="elemento">
+          <option value="todos" selected>Misturar todos</option>
+          <option value="natureza">natureza (na-)</option>
+          <option value="agua">agua (ag-)</option>
+          <option value="fogo">fogo (fg-)</option>
+          <option value="ar">ar (ar-)</option>
+          <option value="terra">terra (tr-)</option>
+          <option value="sombra">sombra (sb-)</option>
+          <option value="luz">luz (lz-)</option>
+          <option value="pesquisa">pesquisa (ps-)</option>
+        </select>
+      </label>
+
+      <label>
+        Gênero do nome próprio
+        <select id="genero">
+          <option value="todos" selected>Misturar todos</option>
+          <option value="fem">Feminino</option>
+          <option value="masc">Masculino</option>
+          <option value="neutro">Neutro</option>
+        </select>
+      </label>
+
+      <label>
+        Estilo do sobrenome
+        <select id="estiloSob">
+          <option value="1" selected>Anagrama prefixo + profissão</option>
+          <option value="2">Anagrama só da profissão</option>
+          <option value="3">Clássico com hífen (ex.: ag-sonda)</option>
+        </select>
+      </label>
+
+      <label>
+        Quantidade de itens
+        <input id="qtd" type="number" min="1" max="200" value="20" />
+      </label>
+
+      <label>
+        Seed (vazio = aleatório)
+        <input id="seed" type="text" placeholder="Ex.: 42" />
+      </label>
+    </section>
+
+    <div class="actions">
+      <button id="btnGerar" type="button">Gerar lista</button>
+      <button id="btnCopiarMd" class="secondary" type="button">Copiar Markdown (Obsidian)</button>
+      <button id="btnBaixarMd" class="secondary" type="button">Baixar .md</button>
+      <span id="toast" class="toast"></span>
+    </div>
+
+    <section class="output-box">
+      <div class="meta">
+        <span id="tituloResultado">Catálogo Misto — Lusomarense v2</span>
+        <span id="seedUsada"></span>
+      </div>
+      <div id="previewHtml" class="list"></div>
+      <details>
+        <summary>Ver Markdown bruto (para colar no Obsidian)</summary>
+        <pre id="rawMd"></pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const PREFIXOS = {
+      natureza: "na", agua: "ag", fogo: "fg", ar: "ar",
+      terra: "tr", sombra: "sb", luz: "lz", pesquisa: "ps"
+    };
+
+    const NOMES_FEMININOS = [
+      "Talia", "Mira", "Riva", "Umbra", "Luxa", "Petra", "Elya", "Sira",
+      "Dora", "Alva", "Nerea", "Celia", "Lira", "Vespera", "Soraia", "Iris",
+      "Maia", "Nara", "Tessa", "Brisa", "Selma", "Clara", "Yara", "Zora",
+      "Olia", "Fiora", "Mila", "Vela", "Cora", "Lena", "Aline", "Nidia",
+      "Rania", "Sabela", "Dalia", "Elina", "Isara", "Taina", "Nuvia", "Luma"
+    ];
+
+    const NOMES_MASCULINOS = [
+      "Ordo", "Soren", "Igni", "Vesper", "Cael", "Nereo", "Lumen", "Aurel",
+      "Kael", "Tavin", "Bran", "Nilo", "Faro", "Dario", "Milo", "Remo",
+      "Taro", "Vitor", "Gael", "Lauro", "Otavio", "Sandro", "Renan", "Breno",
+      "Ciro", "Dante", "Elias", "Fabio", "Heitor", "Icaro", "Jonas", "Lino"
+    ];
+
+    const NOMES_NEUTROS = [
+      "Aure", "Silva", "Vento", "Sol", "Mar", "Luz", "Noite", "Ceu",
+      "Rio", "Rumo", "Eco", "Bruma", "Cinza", "Foco", "Prisma", "Selo"
+    ];
+
+    const PROFISSOES_RAD = {
+      carto: "cartógrafo(a)", sonda: "sondador(a)", lente: "óptico(a)",
+      estrato: "geólogo(a)", cifra: "criptógrafo(a)", prisma: "alquimista da luz",
+      herbar: "botânico(a)", rumo: "navegador(a)", grafo: "cronista",
+      forja: "ferreiro(a)", cava: "escavador(a)", tinta: "ilustrador(a)",
+      astrol: "astrônomo(a)", selo: "mensageiro(a)", leme: "piloto",
+      vidro: "vidreiro(a)", cura: "curandeiro(a)"
+    };
+
+    const FLORA_TRAIT = ["bruma", "cristal", "esporo", "rubra", "musgo", "cinza", "alva", "seiva", "ambar", "vidro"];
+    const FLORA_PART = ["folha", "raiz", "caule", "flor", "casca", "semente", "bulbo", "espinho"];
+
+    const FAUNA_TRAIT = ["cega", "brasa", "onda", "sopro", "fenda", "eco", "escam", "umbra", "gelo", "faisca"];
+    const FAUNA_BODY = ["asa", "garra", "cauda", "pinca", "branquia", "olho", "carapaca", "chifre"];
+
+    const MINERAL_TRAIT = ["ferro", "quartzo", "sal", "basalto", "obsid", "opala", "cobre", "marm", "ambar", "sulf"];
+    const MINERAL_FORM = ["veio", "grao", "bloco", "cristal", "lamin", "po", "nodul", "drusa"];
+
+    const TITULOS = {
+      nome: "Nomes Próprios",
+      sobrenome: "Sobrenomes e Profissões",
+      pessoa: "Pessoas (Nome + Sobrenome + Profissão)",
+      flora: "Flora",
+      fauna: "Fauna",
+      mineral: "Minerais",
+      misto: "Catálogo Misto"
+    };
+
+    function mulberry32(a) {
+      return function () {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function pick(rng, arr) {
+      return arr[Math.floor(rng() * arr.length)];
+    }
+
+    function shuffle(rng, arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pronunciaOk(palavra) {
+      if (!/[aeiou]/.test(palavra)) return false;
+      if (/[bcdfghjklmnpqrstvwxyz]{4,}/.test(palavra)) return false;
+      if (/[aeiou]{3,}/.test(palavra)) return false;
+      if (/^[qwx]|[qwx]$/.test(palavra)) return false;
+      return true;
+    }
+
+    function gerarAnagrama(base, rng, tentativas = 80) {
+      const alvo = base.toLowerCase();
+      const letras = alvo.split("");
+      const candidatos = [];
+      for (let i = 0; i < tentativas; i++) {
+        const cand = shuffle(rng, letras).join("");
+        if (cand !== alvo && pronunciaOk(cand)) candidatos.push(cand);
+      }
+      if (!candidatos.length) return base.charAt(0).toUpperCase() + base.slice(1);
+      let escolhido = pick(rng, candidatos);
+      if (escolhido.length > 8) escolhido = escolhido.slice(0, 8);
+      return escolhido.charAt(0).toUpperCase() + escolhido.slice(1);
+    }
+
+    function formatarSobrenome(prefixo, rad, estilo, rng) {
+      const origem = `${prefixo}-${rad}`;
+      if (estilo === "3") return [origem, origem];
+      const base = estilo === "1" ? `${prefixo}${rad}` : rad;
+      return [gerarAnagrama(base, rng), origem];
+    }
+
+    function poolGenero(genero) {
+      if (genero === "fem") return NOMES_FEMININOS;
+      if (genero === "masc") return NOMES_MASCULINOS;
+      if (genero === "neutro") return NOMES_NEUTROS;
+      return [...NOMES_FEMININOS, ...NOMES_MASCULINOS, ...NOMES_NEUTROS];
+    }
+
+    function gerarItem(tipo, el, idx, rng, pool, estiloSob) {
+      const pLow = PREFIXOS[el];
+      const pUp = pLow.toUpperCase();
+      const rads = Object.keys(PROFISSOES_RAD);
+      const rad = pick(rng, rads);
+      const profDesc = PROFISSOES_RAD[rad];
+      const [sob, origem] = formatarSobrenome(pLow, rad, estiloSob, rng);
+
+      if (tipo === "nome") return `- ${pick(rng, pool)}`;
+      if (tipo === "sobrenome") return `- **${sob}** — ${profDesc} *(anagrama: \`${origem}\`)*`;
+      if (tipo === "pessoa") return `- **${pick(rng, pool)} ${sob}** — ${profDesc} (${el}, \`${origem}\`)`;
+      if (tipo === "flora") return `- \`[${pUp}-${String(idx).padStart(2, "0")}]\` **${pick(rng, FLORA_TRAIT)}-${pick(rng, FLORA_PART)}** (flora)`;
+      if (tipo === "fauna") return `- \`[${pUp}-${String(idx).padStart(2, "0")}]\` **${pick(rng, FAUNA_TRAIT)}-${pick(rng, FAUNA_BODY)}** (fauna)`;
+      if (tipo === "mineral") return `- \`[${pUp}-${String(idx).padStart(2, "0")}]\` **${pick(rng, MINERAL_TRAIT)}-${pick(rng, MINERAL_FORM)}** (mineral)`;
+      return "";
+    }
+
+    function renderMdInline(linha) {
+      return linha
+        .replace(/^- /, "")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/`(.+?)`/g, "<code>$1</code>");
+    }
+
+    function gerar() {
+      const tipo = document.getElementById("tipo").value;
+      const elSel = document.getElementById("elemento").value;
+      const genero = document.getElementById("genero").value;
+      const estiloSob = document.getElementById("estiloSob").value;
+      const qtd = Math.max(1, Math.min(200, parseInt(document.getElementById("qtd").value || "20", 10)));
+      const seedInput = document.getElementById("seed").value.trim();
+
+      const seedNum = seedInput && /^-?\d+$/.test(seedInput)
+        ? parseInt(seedInput, 10)
+        : Math.floor(Math.random() * 1e9);
+      const rng = mulberry32(seedNum);
+
+      const elementos = elSel === "todos" ? Object.keys(PREFIXOS) : [elSel];
+      const pool = poolGenero(genero);
+      const titulo = TITULOS[tipo] || "Catálogo Misto";
+
+      const tags = ["worldbuilding", "lusomarense-v2", tipo, "anagramas"];
+      if (["nome", "pessoa", "misto"].includes(tipo) && genero !== "todos") tags.push(genero);
+
+      const itens = [];
+      const usados = new Set();
+      let tentativas = 0;
+      while (itens.length < qtd && tentativas < qtd * 15) {
+        tentativas++;
+        const el = pick(rng, elementos);
+        const tAtual = tipo === "misto" ? pick(rng, ["pessoa", "flora", "fauna", "mineral"]) : tipo;
+        const item = gerarItem(tAtual, el, itens.length + 1, rng, pool, estiloSob);
+        if (!usados.has(item)) {
+          usados.add(item);
+          itens.push(item);
+        }
+      }
+
+      const md = [
+        "---",
+        `tags: [${tags.join(", ")}]`,
+        "---",
+        "",
+        `# ${titulo} — Lusomarense v2`,
+        "",
+        ...itens
+      ].join("\n") + "\n";
+
+      document.getElementById("tituloResultado").textContent = `${titulo} — Lusomarense v2`;
+      document.getElementById("seedUsada").textContent = `Seed: ${seedNum} · ${itens.length} itens`;
+      document.getElementById("rawMd").textContent = md;
+      document.getElementById("previewHtml").innerHTML =
+        "<ul style='margin:0;padding-left:20px'>" +
+        itens.map(l => `<li>${renderMdInline(l)}</li>`).join("") +
+        "</ul>";
+    }
+
+    const toast = document.getElementById("toast");
+    function notify(msg) {
+      toast.textContent = msg;
+      setTimeout(() => { toast.textContent = ""; }, 2200);
+    }
+
+    document.getElementById("btnGerar").addEventListener("click", gerar);
+    document.getElementById("btnCopiarMd").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("rawMd").textContent);
+      notify("Markdown copiado!");
+    });
+    document.getElementById("btnBaixarMd").addEventListener("click", () => {
+      const tipo = document.getElementById("tipo").value;
+      const genero = document.getElementById("genero").value;
+      const sufixo = ["nome", "pessoa", "misto"].includes(tipo) && genero !== "todos" ? `_${genero}` : "";
+      const blob = new Blob([document.getElementById("rawMd").textContent], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Lista_${tipo}${sufixo}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      notify("Arquivo .md baixado!");
+    });
+
+    gerar();
+  </script>
+</body>
+</html>mkdir -p ~/lusomarense && cat << 'EOF' > ~/lusomarense/gerar_lusomarense.py
 import random
 import re
 from pathlib import Path
